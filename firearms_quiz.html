@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firearms Competency Revision Range</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --charcoal-950:#14150f;
+    --charcoal-900:#1c1e17;
+    --charcoal-800:#262820;
+    --charcoal-700:#33362b;
+    --steel-500:#7c8271;
+    --steel-300:#b9bfa9;
+    --paper:#eeeadb;
+    --orange:#ff7a1a;
+    --orange-dim:#c25c12;
+    --brass:#c9a24b;
+    --danger:#e14b3c;
+    --ok:#5fae5a;
+    --line: rgba(238,234,219,0.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% -10%, rgba(255,122,26,0.08), transparent 45%),
+      var(--charcoal-950);
+    color:var(--paper);
+    font-family:'IBM Plex Mono', monospace;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 64px;
+  }
+  .wrap{width:100%;max-width:760px;}
+
+  .masthead{
+    border-bottom:2px solid var(--charcoal-700);
+    padding-bottom:18px;
+    margin-bottom:26px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:16px;
+  }
+  .masthead h1{
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    font-size:clamp(24px,5vw,34px);
+    margin:0;
+    line-height:1.05;
+  }
+  .masthead h1 span{color:var(--orange);}
+  .masthead .sub{
+    color:var(--steel-300);
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    margin-top:6px;
+  }
+  .designation{
+    font-size:11px;
+    color:var(--steel-500);
+    letter-spacing:0.08em;
+    text-align:right;
+    white-space:nowrap;
+  }
+
+  /* magazine progress indicator */
+  .mag{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:22px;
+  }
+  .mag-label{
+    font-size:11px;
+    color:var(--steel-300);
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    white-space:nowrap;
+  }
+  .rounds{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    flex:1;
+  }
+  .round{
+    width:9px;
+    height:16px;
+    border-radius:2px 2px 4px 4px;
+    background:var(--charcoal-700);
+    border:1px solid var(--charcoal-700);
+    transition:background .25s ease, border-color .25s ease, transform .25s ease;
+  }
+  .round.spent-correct{background:var(--ok);border-color:var(--ok);}
+  .round.spent-wrong{background:var(--danger);border-color:var(--danger);}
+  .round.current{border-color:var(--orange);transform:translateY(-2px);}
+
+  .card{
+    background:var(--charcoal-900);
+    border:1px solid var(--charcoal-700);
+    border-radius:6px;
+    padding:26px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:'';
+    position:absolute;
+    top:0;left:0;
+    width:4px;height:100%;
+    background:var(--orange);
+  }
+  .qmeta{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:14px;
+  }
+  .qnum{
+    font-family:'Oswald',sans-serif;
+    color:var(--brass);
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+  }
+  .qtag{
+    font-size:10px;
+    color:var(--steel-500);
+    border:1px solid var(--charcoal-700);
+    padding:3px 8px;
+    border-radius:20px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .qtext{
+    font-family:'Oswald',sans-serif;
+    font-weight:500;
+    font-size:19px;
+    line-height:1.4;
+    color:var(--paper);
+    margin:0 0 20px;
+  }
+  .options{display:flex;flex-direction:column;gap:9px;}
+  .opt{
+    text-align:left;
+    background:var(--charcoal-800);
+    border:1px solid var(--charcoal-700);
+    color:var(--paper);
+    padding:13px 14px;
+    border-radius:4px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14.5px;
+    line-height:1.4;
+    cursor:pointer;
+    display:flex;
+    gap:12px;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .opt:hover:not(:disabled){border-color:var(--steel-500);}
+  .opt:disabled{cursor:default;}
+  .opt .k{color:var(--steel-500);font-weight:600;flex-shrink:0;}
+  .opt.correct{background:rgba(95,174,90,0.14);border-color:var(--ok);}
+  .opt.correct .k{color:var(--ok);}
+  .opt.wrong{background:rgba(225,75,60,0.14);border-color:var(--danger);}
+  .opt.wrong .k{color:var(--danger);}
+
+  .feedback{
+    margin-top:18px;
+    padding:14px 16px;
+    border-radius:4px;
+    font-size:13.5px;
+    line-height:1.55;
+    display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback.right{background:rgba(95,174,90,0.10);border:1px solid rgba(95,174,90,0.4);}
+  .feedback.wrong{background:rgba(225,75,60,0.10);border:1px solid rgba(225,75,60,0.4);}
+  .feedback .verdict{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    font-weight:600;
+    font-size:12.5px;
+    margin-bottom:6px;
+    display:block;
+  }
+  .feedback.right .verdict{color:var(--ok);}
+  .feedback.wrong .verdict{color:var(--danger);}
+
+  .nextbar{
+    margin-top:20px;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .btn{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    font-weight:600;
+    font-size:13px;
+    background:var(--orange);
+    color:#1a1300;
+    border:none;
+    padding:11px 22px;
+    border-radius:4px;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .btn:hover{background:#ff8c3d;}
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{
+    background:transparent;
+    color:var(--paper);
+    border:1px solid var(--charcoal-700);
+  }
+  .btn.ghost:hover{border-color:var(--steel-500);}
+
+  /* results screen */
+  .results{display:none;text-align:center;}
+  .results.show{display:block;}
+  .results .rating{
+    font-family:'Oswald',sans-serif;
+    font-size:14px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--steel-300);
+    margin-bottom:6px;
+  }
+  .score-big{
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    font-size:clamp(52px,14vw,84px);
+    line-height:1;
+    margin:4px 0 2px;
+  }
+  .score-big.pass{color:var(--ok);}
+  .score-big.fail{color:var(--danger);}
+  .score-sub{color:var(--steel-300);font-size:13px;margin-bottom:24px;}
+  .verdict-strip{
+    display:inline-block;
+    font-family:'Oswald',sans-serif;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    font-size:13px;
+    font-weight:600;
+    padding:8px 18px;
+    border-radius:4px;
+    margin-bottom:28px;
+  }
+  .verdict-strip.pass{background:rgba(95,174,90,0.15);color:var(--ok);border:1px solid var(--ok);}
+  .verdict-strip.fail{background:rgba(225,75,60,0.15);color:var(--danger);border:1px solid var(--danger);}
+
+  .breakdown{
+    text-align:left;
+    max-height:340px;
+    overflow-y:auto;
+    border:1px solid var(--charcoal-700);
+    border-radius:6px;
+    padding:6px 0;
+    margin-bottom:24px;
+  }
+  .brow{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:9px 16px;
+    border-bottom:1px solid var(--line);
+    font-size:12.5px;
+  }
+  .brow:last-child{border-bottom:none;}
+  .brow .dot{
+    width:8px;height:8px;border-radius:50%;
+    margin-top:4px;flex-shrink:0;
+  }
+  .brow .dot.g{background:var(--ok);}
+  .brow .dot.r{background:var(--danger);}
+  .brow .txt{color:var(--steel-300);}
+  .brow .txt b{color:var(--paper);font-weight:500;}
+
+  .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+  .intro{text-align:center;padding:10px 4px 26px;}
+  .intro p{color:var(--steel-300);font-size:14px;line-height:1.6;max-width:520px;margin:0 auto 22px;}
+  .startbtn{margin-top:4px;}
+
+  #quizArea{display:none;}
+  #quizArea.show{display:block;}
+  #introArea.hide{display:none;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-track{background:var(--charcoal-900);}
+  ::-webkit-scrollbar-thumb{background:var(--charcoal-700);border-radius:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <h1>Range<span>Ready</span></h1>
+      <div class="sub">Firearms competency &middot; revision quiz</div>
+    </div>
+    <div class="designation">67 QUESTIONS<br>PASS MARK 75%</div>
+  </div>
+
+  <div id="introArea">
+    <div class="intro">
+      <p>This runs through the full past-paper question set as multiple choice, one round at a time. Pick an answer, get told straight away if you're on target, and see a full scorecard with a pass/fail rating at the end.</p>
+      <button class="btn startbtn" onclick="startQuiz()">Chamber first round</button>
+    </div>
+  </div>
+
+  <div id="quizArea">
+    <div class="mag">
+      <div class="mag-label">Mag</div>
+      <div class="rounds" id="rounds"></div>
+    </div>
+
+    <div class="card">
+      <div class="qmeta">
+        <div class="qnum" id="qnum">QUESTION 1 / 67</div>
+        <div class="qtag" id="qtag">SAFETY</div>
+      </div>
+      <p class="qtext" id="qtext">Loading...</p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback">
+        <span class="verdict" id="verdict"></span>
+        <span id="explain"></span>
+      </div>
+      <div class="nextbar">
+        <button class="btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Next round &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="rating">Final scorecard</div>
+    <div class="score-big" id="scoreBig">0%</div>
+    <div class="score-sub" id="scoreSub">0 / 67 correct</div>
+    <div class="verdict-strip" id="verdictStrip">PASS</div>
+    <div class="breakdown" id="breakdown"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="reviewWrongOnly()">Review misses only</button>
+      <button class="btn" onclick="restartQuiz()">Reload magazine &amp; retry</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+{tag:"LEGAL",q:"What does the term 'use of a firearm' cover?",options:["Only the moment the firearm is actually fired","Pointing, aiming, or discharging a firearm","Only carrying a loaded firearm in public","Cleaning and storing a firearm"],correct:1,explain:"'Use' is defined broadly - it includes pointing or aiming a firearm at someone, not only pulling the trigger."},
+{tag:"SCENARIO",q:"In a lethal-force scenario, before any decision to fire, what must first be established?",options:["That the suspect is known to police","That there is an imminent, unlawful threat to life that cannot otherwise be stopped","That a supervisor has given verbal permission","That the suspect has been warned three times"],correct:1,explain:"Lethal force can only ever be justified against an immediate, unlawful threat to life (or serious injury) with no safer alternative available."},
+{tag:"SCENARIO",q:"A threat has retreated and is no longer capable of causing harm. Is lethal force still justified?",options:["Yes, to prevent them returning later","No - once the threat has ended, force is no longer justified","Yes, if they were violent earlier in the encounter","Only if a firearm was involved originally"],correct:1,explain:"Force must stop the moment the threat ends. Force used after the danger has passed is punitive, not defensive, and is not lawful."},
+{tag:"SCENARIO",q:"You have a lawful alternative (retreat, cover, de-escalation) available and the threat is not yet imminent. What should you do?",options:["Fire immediately to be safe","Use the safer alternative before considering lethal force","Fire a warning shot into the air","Order bystanders to intervene"],correct:1,explain:"Lethal force is a last resort - if a safer, reasonable alternative exists and the threat isn't immediate, it must be used first."},
+{tag:"SCENARIO",q:"After a shooting in self-defence, what must the response be proportionate to?",options:["The suspect's criminal record","The level of force reasonably necessary to stop the specific threat faced","Public opinion at the scene","The value of property involved"],correct:1,explain:"Proportionality means using no more force than is reasonably necessary to neutralise the actual threat presented at that moment."},
+{tag:"LEGAL",q:"For lethal force to be legally justified in private/self-defence, which combination of elements must generally be present?",options:["Anger, provocation, and opportunity","An unlawful attack, imminent danger to life, no reasonable alternative, and proportional response","A witness present and a verbal warning given","Prior knowledge of the attacker"],correct:1,explain:"The legal test combines an unlawful attack, imminence, necessity (no reasonable alternative) and proportionality of the response."},
+{tag:"SAFETY",q:"What is meant by a 'safe direction'?",options:["Pointing the firearm at the ground only","A direction in which, if the firearm discharged, no person or property would be injured or damaged","Any direction away from other shooters","Pointing the firearm toward the target stand regardless of backstop"],correct:1,explain:"A safe direction is one where an unintended discharge could not injure a person or damage property - it depends on backstop and surroundings, not just 'down' or 'away'."},
+{tag:"SAFETY",q:"Which is the correct order of the four fundamental firearm safety rules, from most to least fundamental?",options:["Finger off trigger, treat as loaded, know your target, safe direction","Treat every firearm as loaded, keep it pointed in a safe direction, keep finger off trigger until ready to shoot, be sure of target and beyond","Know your target, safe direction, treat as loaded, finger off trigger","Safe storage, safe direction, treat as loaded, finger off trigger"],correct:1,explain:"Standard order: (1) treat every firearm as loaded, (2) always point in a safe direction, (3) keep your finger off the trigger until you're ready to shoot, (4) be sure of your target and what's beyond it."},
+{tag:"SAFETY",q:"When should safety precautions be carried out on a firearm?",options:["Only at the end of the day","Whenever a firearm is picked up, handed over, or before being put away/stored","Only when instructed by a range officer","Only before competitions"],correct:1,explain:"Safety precautions (clearing/checking the firearm) should be done every time a firearm changes hands, is picked up, or is put away."},
+{tag:"SAFETY",q:"Which of these is the correct general sequence for safety precautions on a pistol or revolver?",options:["Point safe direction, remove magazine/open cylinder, retract slide or check cylinder, visually and physically inspect chamber(s), close action safely","Fire a test shot, then check the chamber","Clean the barrel, then check for ammunition","Load the firearm, then inspect the chamber"],correct:0,explain:"The safety precaution sequence: point in a safe direction, remove the magazine (or open the cylinder), cycle/inspect to clear the chamber(s) visually and physically, then close the action safely."},
+{tag:"MECHANISM",q:"What is a 'magazine safety'?",options:["A padded case for storing spare magazines","A mechanism that prevents the trigger from being pulled/firing when the magazine is removed","A warning label printed on the magazine","A device that limits magazine capacity"],correct:1,explain:"A magazine safety (magazine disconnect) mechanically prevents the pistol from firing once the magazine has been removed, even with a round chambered."},
+{tag:"SAFETY",q:"What does it mean to be 'muzzle conscious'?",options:["Knowing the exact bore diameter of your firearm","Constantly being aware of and controlling where the muzzle is pointed","Keeping a muzzle cover fitted at all times","Only checking the muzzle before cleaning"],correct:1,explain:"Being muzzle conscious means you are always actively aware of exactly where the muzzle is pointing, at every moment you handle the firearm."},
+{tag:"SAFETY",q:"Which of these belongs on a list of ten general firearm safety rules?",options:["Always keep the action open when not in use, and never handle a firearm under the influence of alcohol or drugs","Firearms may be shared freely between untrained friends","Ammunition can be stored loose with firearms for convenience","Safety rules only apply on formal ranges"],correct:0,explain:"General safety rules include things like keeping actions open when not in use, never handling firearms while impaired, safe storage, and knowing your firearm - not the unsafe practices in the other options."},
+{tag:"SAFETY",q:"Which of these is a standard range rule?",options:["Only load and handle a firearm on the firing line, under range control instruction","Handle firearms freely in the car park before proceeding to the line","Ignore range officer commands if you're experienced","Point the firearm at the ground when moving between bays"],correct:0,explain:"Firearms are only to be loaded/handled on the firing line under the direction of range control, and range officer commands must always be obeyed."},
+{tag:"SAFETY",q:"What does PPE stand for, and what does it include on a range?",options:["Personal Protective Equipment - e.g. eye and ear protection","Pistol Performance Evaluation - a scoring method","Permitted Public Equipment - required licences","Personal Physical Endurance - fitness standard"],correct:0,explain:"PPE = Personal Protective Equipment. On a firing range this typically means eye protection (glasses) and ear protection (plugs/muffs)."},
+{tag:"SAFETY",q:"Why should you not rely only on earplugs on an indoor range?",options:["Earplugs fall out too easily to be useful","Indoor ranges reflect and amplify sound, so double hearing protection (plugs plus muffs) is needed to protect against higher noise levels","Earplugs are not permitted indoors by law","Muffs are more comfortable for long sessions"],correct:1,explain:"Sound reflects off walls and ceilings indoors, increasing the noise exposure - so plugs alone often aren't enough and muffs should be worn as well."},
+{tag:"HANDGUN",q:"What is handgun carry Condition 1?",options:["Chamber empty, magazine out","Chamber empty, magazine inserted","Round chambered, hammer cocked, manual safety engaged ('cocked and locked')","Round chambered, hammer down, no safety engaged"],correct:2,explain:"Condition 1 ('cocked and locked') means a round is chambered, the hammer is cocked, and the manual safety is on."},
+{tag:"HANDGUN",q:"What is handgun carry Condition 3?",options:["Chamber loaded, hammer forward","Chamber empty, magazine loaded and inserted (round must be chambered before firing)","Chamber empty, no magazine inserted","Chamber loaded, safety off"],correct:1,explain:"Condition 3 (the 'Israeli carry') has an empty chamber with a full magazine inserted - the slide must be racked to chamber a round before firing."},
+{tag:"NOMENCLATURE",q:"On a semi-automatic pistol, which part is the 'frame'?",options:["The barrel's rifling","The main structural body that houses the fire-control components and to which other parts attach","The magazine spring","The rear sight only"],correct:1,explain:"The frame (or receiver on some designs) is the main structural component that other parts - grip, trigger group, slide rails - are built around."},
+{tag:"NOMENCLATURE",q:"What is the 'barrel' of a firearm?",options:["The tube through which the projectile travels and is given direction/spin","The handle used to carry the firearm","The part that holds the magazine","The sight housing"],correct:0,explain:"The barrel is the metal tube the bullet travels through after firing; rifling inside it imparts spin for stability and accuracy."},
+{tag:"NOMENCLATURE",q:"What is meant by the 'action' of a firearm?",options:["The trigger guard shape","The mechanism that loads, fires, and ejects a cartridge (e.g. bolt, lever, pump, semi-auto)","The exterior finish/colour","The type of ammunition used"],correct:1,explain:"The action is the operating mechanism that handles loading, firing, and extraction/ejection of cartridges - bolt-action, lever-action, pump, semi-automatic, etc."},
+{tag:"NOMENCLATURE",q:"What is the 'receiver'?",options:["The part of a rifle/shotgun housing the action and connecting the barrel, stock, and firing mechanism","A spare parts pouch","The buttplate of the stock","The bullet itself"],correct:0,explain:"The receiver is the central housing that contains the action and ties together the barrel, stock and trigger mechanism - often the legally-serialised part of the firearm."},
+{tag:"NOMENCLATURE",q:"What is the 'fore-end' of a rifle or shotgun?",options:["The rear of the stock against the shoulder","The forward part of the stock, gripped by the support hand, usually beneath the barrel","The magazine well","The muzzle device"],correct:1,explain:"The fore-end is the front section of the stock, held by the supporting hand, typically located under the barrel."},
+{tag:"DEFINITIONS",q:"What is the definition of a rifle?",options:["A shoulder-fired long gun with a smoothbore barrel","A shoulder-fired firearm with a rifled barrel, designed to fire a single projectile per trigger pull","A handgun with an extended barrel","Any firearm capable of automatic fire"],correct:1,explain:"A rifle is a shoulder-fired firearm with a rifled (spiral-grooved) barrel that fires a single projectile per shot."},
+{tag:"DEFINITIONS",q:"What is the definition of a carbine?",options:["A shorter, typically lighter-barrelled version of a rifle","A shotgun with a rifled barrel","A handgun fitted with a shoulder stock only","A rifle chambered only for shotgun shells"],correct:0,explain:"A carbine is essentially a shortened rifle - a shorter barrel and overall length than the standard rifle it's derived from, for greater portability."},
+{tag:"FUNDAMENTALS",q:"Which list correctly represents the seven fundamentals of shooting?",options:["Stance, grip, sight alignment, sight picture, breathing, trigger control, follow through","Stance, ammunition choice, cleaning, storage, licencing, transport, disposal","Grip, reloading speed, holster draw, target size, distance, wind, light","Breathing, stance, cover, concealment, movement, communication, retreat"],correct:0,explain:"The seven fundamentals: stance, grip, sight alignment, sight picture, breathing, trigger control, and follow through."},
+{tag:"FUNDAMENTALS",q:"What is meant by 'stance' in shooting fundamentals?",options:["The angle of the sights","The shooter's body position and foot placement providing a stable firing platform","The choice of ammunition calibre","The distance to the target"],correct:1,explain:"Stance refers to how the shooter positions their body and feet to create a stable, balanced platform for shooting and recoil management."},
+{tag:"FUNDAMENTALS",q:"What is meant by 'grip'?",options:["The way the firearm is held to control it and manage recoil consistently","The texture pattern on the barrel","The strap used to carry the firearm","The part of the trigger touched by the finger"],correct:0,explain:"Grip is how the hand(s) hold the firearm - consistent, firm grip helps control recoil and supports accuracy."},
+{tag:"FUNDAMENTALS",q:"What is meant by 'sight alignment'?",options:["Matching the calibre to the correct sight","The relationship of the front sight centred and level within the rear sight notch, in relation to the eye","Zeroing the scope once per year","Choosing between iron sights and optics"],correct:1,explain:"Sight alignment is having the front sight correctly centred and level within the rear sight notch, viewed with the dominant eye."},
+{tag:"FUNDAMENTALS",q:"What is meant by 'follow through'?",options:["Reloading immediately after firing","Maintaining sight alignment, grip and position through and after the shot breaks, rather than reacting to the shot","Following the bullet's flight path with binoculars","Cleaning the firearm immediately after use"],correct:1,explain:"Follow through means maintaining your position, grip, and sight picture through the shot and slightly after, instead of anticipating or flinching before it breaks."},
+{tag:"FUNDAMENTALS",q:"The rifle grip is secured at how many points, and which are they broadly?",options:["Two - trigger hand and cheek weld only","Four - firing hand grip, support hand on the fore-end, shoulder pocket, and cheek weld on the stock","One - shoulder only","Three - both hands and the chin"],correct:1,explain:"A secure rifle grip generally involves four contact points: firing hand on the grip, support hand on the fore-end, the stock in the shoulder pocket, and cheek weld against the stock."},
+{tag:"OPTICS",q:"What is the main advantage of a telescopic sight over open/iron sights?",options:["It's always lighter than iron sights","It brings the target closer/magnifies it and puts the aiming point in the same focal plane as the target, aiding precision","It never requires zeroing","It works better in complete darkness with no other equipment"],correct:1,explain:"A scope magnifies the target and places the reticle in the same optical plane as the target, making precise aiming easier, especially at distance."},
+{tag:"OPTICS",q:"What are the three main factors to consider when choosing a telescopic sight?",options:["Colour, brand, price only","Magnification, objective lens diameter, and reticle/eye relief suited to the intended use","Weight, warranty, and country of manufacture","Barrel length, calibre, and stock material"],correct:1,explain:"Key factors are magnification power, objective lens diameter (light gathering), and reticle type/eye relief appropriate to the shooting application."},
+{tag:"OPTICS",q:"A telescope is marked '4 x 40'. What does this mean?",options:["4 metre eye relief, 40mm tube diameter","4x magnification, with a 40mm objective lens diameter","4 reticles, 40 degree field of view","Zoom range from 4x to 40x"],correct:1,explain:"The first number is the magnification (4x), and the second is the objective lens diameter in millimetres (40mm), which affects light-gathering ability."},
+{tag:"STANCE",q:"Why is the isosceles stance called the 'isosceles' stance?",options:["Because only one arm is extended","Because both arms are extended fully and evenly toward the target, forming a triangle shape similar to an isosceles triangle","Because the feet are placed in a triangle shape","Because it was invented by a person named Isosceles"],correct:1,explain:"Both arms are extended equally and symmetrically toward the target, with the body forming a triangle shape resembling an isosceles triangle."},
+{tag:"STANCE",q:"In the isosceles stance, how far apart should the feet generally be?",options:["Touching, feet together","Roughly shoulder-width apart","As wide as physically possible","One foot directly in front of the other, heel to toe"],correct:1,explain:"Feet are placed roughly shoulder-width apart for a stable, balanced base."},
+{tag:"STANCE",q:"Which of these is a genuine advantage of the isosceles stance?",options:["It is simple to teach, symmetrical, and works well with body armour and turning to either side","It completely eliminates recoil","It requires no practice to master","It's only usable with revolvers"],correct:0,explain:"Advantages include its simplicity, symmetry (works equally well shooting either direction), and compatibility with body armour, among others."},
+{tag:"STANCE",q:"Which stance is generally recommended when shooting from behind cover?",options:["Isosceles stance, exposing the full body","Weaver stance or a bladed stance, minimising body exposure around the edge of cover","Prone position only","Standing fully upright and squared to the target"],correct:1,explain:"A bladed/Weaver-style stance presents less of the body around cover, reducing exposure to return fire."},
+{tag:"POSITION",q:"Why is the prone position recommended only as a last resort in some tactical contexts?",options:["It offers no stability advantage","It's the most stable position but severely limits mobility and field of view, making it hard to react or move to cover quickly","It's uncomfortable for short people","It requires special equipment"],correct:1,explain:"While prone offers excellent stability for precision shots, it drastically reduces mobility and situational awareness, making it a poor choice when you may need to move or react quickly."},
+{tag:"POSITION",q:"Which of the following is a genuine advantage of the prone position?",options:["Maximum stability and a low profile that reduces your target signature","Fastest position to move out of","Best position for close-quarters engagements","No need for a stable rest"],correct:0,explain:"Prone offers a very stable, low-recoil platform and presents a low profile/small target to threats, which are its main advantages."},
+{tag:"SHOTGUN",q:"In the shotgun stance, how should weight generally be distributed between the front and back leg?",options:["Weight evenly balanced 50/50","More weight (roughly 60%) forward onto the front leg to help manage recoil and muzzle rise","All weight on the back leg","Weight entirely on the balls of both feet with knees locked straight"],correct:1,explain:"A forward weight bias (front leg carrying more weight) helps the shooter absorb recoil and control muzzle rise when firing a shotgun."},
+{tag:"REVOLVER",q:"If a shooter is right-handed, which thumb is typically used to manually cock a revolver's hammer?",options:["The right thumb (firing hand)","The left thumb (support hand)","Either thumb, it makes no difference","Neither - revolvers cannot be manually cocked"],correct:1,explain:"The support-hand (left, for a right-handed shooter) thumb is typically used to cock the hammer, keeping the firing hand grip and trigger finger position undisturbed."},
+{tag:"MARKSMANSHIP",q:"If a shooter is 'flinching', what are they doing?",options:["Deliberately jerking the firearm in anticipation of recoil/the shot, which disrupts aim","Holding their breath correctly before the shot","Following through correctly after the shot","Adjusting their sight picture calmly"],correct:0,explain:"Flinching is an anticipatory, involuntary reaction (tensing or jerking) in expectation of recoil or noise, which pulls the shot off target."},
+{tag:"MARKSMANSHIP",q:"Which describes the correct sight alignment for a handgun using iron sights?",options:["Front sight blurry, rear sight sharp, target ignored","Front sight in sharp focus, centred and level within the rear sight notch, with equal light visible on either side","Rear sight ignored completely, only the target in focus","Front and rear sights deliberately misaligned to compensate for windage"],correct:1,explain:"Correct alignment has the front sight in focus, centred left-right and level top-to-bottom within the rear notch, with even light gaps on both sides."},
+{tag:"MARKSMANSHIP",q:"In a correct sight picture, what should be in focus?",options:["The target only","The rear sight only","The front sight, with the rear sight and target slightly blurred by comparison","Nothing should be in sharp focus"],correct:2,explain:"With iron sights, the eye focuses on the front sight; the rear sight and target will appear comparatively less sharp."},
+{tag:"MARKSMANSHIP",q:"Why is target identification important before firing?",options:["It's not important once a threat is suspected","To confirm the target is genuinely a lawful, justified target and to avoid injuring innocent bystanders or property","Only to identify the calibre needed","To decide which stance to use"],correct:1,explain:"Positive target identification confirms you are firing at an actual, lawful target - preventing harm to innocent people and ensuring the use of force is justified."},
+{tag:"LOADING",q:"Which is part of the correct general sequence for loading a semi-automatic pistol or revolver?",options:["Point in a safe direction, ensure clear chamber, load magazine/cylinder correctly, insert magazine or close cylinder, chamber a round only when ready to fire, apply safety if fitted","Point at the target immediately, then load","Chamber a round before checking the firearm is safe","Load while the firearm is pointed at yourself for a better view"],correct:0,explain:"Loading always starts with a safe direction and a clear/verified chamber, then proceeds methodically through loading the magazine or cylinder, inserting it/closing the action, and only chambering when ready to fire."},
+{tag:"AMMUNITION",q:"What is the 'primer' component of a cartridge?",options:["The metal container holding the other components","The small sensitive charge at the base that ignites the powder when struck by the firing pin","The projectile that leaves the barrel","The propellant that pushes the bullet"],correct:1,explain:"The primer is a small, impact-sensitive compound at the base of the cartridge; struck by the firing pin, it ignites the powder charge."},
+{tag:"AMMUNITION",q:"What is the role of the 'powder' (propellant) in a cartridge?",options:["It seals the case mouth","It burns rapidly when ignited, generating gas pressure that propels the bullet down the barrel","It's decorative only","It lubricates the barrel"],correct:1,explain:"The powder charge burns rapidly once ignited by the primer, producing expanding gas that drives the bullet down and out of the barrel."},
+{tag:"AMMUNITION",q:"What is the 'case' of a cartridge?",options:["The container (usually brass) that holds the primer, powder, and bullet together, and seals the chamber during firing","The storage box the ammunition is sold in","The bullet's outer jacket","The part that strikes the target"],correct:0,explain:"The case houses the primer and powder and holds the bullet in place, also sealing the chamber against gas leakage (obturation) when fired."},
+{tag:"AMMUNITION",q:"What is the 'bullet' component of a cartridge?",options:["The entire cartridge, including the case","The projectile that is propelled from the case, travels down the barrel, and strikes the target","The primer cap","The propellant powder"],correct:1,explain:"The bullet is the projectile itself - the part that is fired down the barrel and strikes the target, separate from the case, powder and primer."},
+{tag:"AMMUNITION",q:"Briefly, what is the cartridge firing sequence?",options:["Bullet exits, then primer ignites, then powder burns","Firing pin strikes primer, primer ignites powder, powder burns and generates gas pressure, pressure propels bullet down and out of the barrel","Powder ignites the primer directly without a firing pin","The case ignites first, followed by the bullet"],correct:1,explain:"Sequence: trigger releases the firing pin, the pin strikes the primer, the primer ignites the powder, the burning powder creates gas pressure that pushes the bullet through and out of the barrel."},
+{tag:"AMMUNITION",q:"How is the calibre of a cartridge typically identified?",options:["By the colour of the case only","By markings on the cartridge case head/headstamp and reference to the bullet/bore diameter designation","By weighing the cartridge","By the length of the box it came in"],correct:1,explain:"Calibre is identified from headstamp markings on the case base and by the stated bore/bullet diameter designation (e.g. 9mm, .308)."},
+{tag:"AMMUNITION",q:"Which single component of a cartridge actually strikes the target?",options:["The case","The primer","The bullet","The powder"],correct:2,explain:"Only the bullet (the projectile) leaves the barrel and strikes the target - the case, primer and spent powder residue do not."},
+{tag:"AMMUNITION",q:"Roughly how many lead pellets does an SSG (buckshot-type) shotgun cartridge typically contain, compared to birdshot?",options:["Hundreds of tiny pellets, like birdshot","A relatively small number of larger pellets (often under 15), each capable of significant individual damage","Exactly one solid pellet only","None - SSG contains only powder"],correct:1,explain:"SSG (large buckshot) cartridges use fewer, larger pellets than birdshot loads - each pellet is bigger and carries more energy individually."},
+{tag:"AMMUNITION",q:"What is a hollow point bullet designed to do on impact?",options:["Pass straight through the target without deforming","Expand/mushroom on impact, increasing diameter to transfer energy and reduce over-penetration","Fragment into powder immediately before reaching the target","Ricochet more predictably"],correct:1,explain:"A hollow point is designed to expand ('mushroom') on impact, increasing its diameter, which transfers energy more effectively and can reduce over-penetration."},
+{tag:"MALFUNCTION",q:"What is a 'misfire'?",options:["The cartridge fires immediately with a slight delay noticeable to the shooter","The primer fails to ignite the powder at all when struck - no discharge occurs","The bullet fires backward out of the chamber","The firearm fires without the trigger being pulled"],correct:1,explain:"A misfire is a complete failure of the cartridge to fire - the primer does not ignite the powder charge when struck by the firing pin."},
+{tag:"MALFUNCTION",q:"What is a 'hangfire'?",options:["A noticeable, abnormal delay between the trigger being pulled/primer being struck and the cartridge actually firing","A permanent failure to fire at all","A cartridge that fires with reduced velocity but no delay","Smoke lingering after a normal shot"],correct:0,explain:"A hangfire is a perceptible delay between striking the primer and the round actually firing - it must be treated as a still-live round pointed in a safe direction while waiting."},
+{tag:"MALFUNCTION",q:"What is a 'squib load'?",options:["A cartridge with an oversized powder charge","A shot that fires with abnormally low sound/recoil and insufficient force, potentially leaving the bullet lodged in the barrel","A cartridge that fails to chamber at all","A normal, correctly functioning shot"],correct:1,explain:"A squib is a shot fired with an abnormally weak report and recoil, often due to insufficient powder ignition - the bullet may lodge in the bore, creating a dangerous obstruction for the next round."},
+{tag:"MALFUNCTION",q:"What is the correct immediate action for a handgun failure to fire (trigger pulled, no discharge)?",options:["Immediately disassemble the firearm on the spot","Keep it pointed in a safe direction, pause briefly (in case of hangfire), then tap the magazine, rack the slide to clear/eject, and reassess","Pull the trigger repeatedly and rapidly","Look directly down the barrel to check for an obstruction"],correct:1,explain:"Keep the muzzle in a safe direction, allow for a possible hangfire, then perform tap-rack-assess: seat the magazine, cycle the slide to clear the round, and reassess before continuing."},
+{tag:"MALFUNCTION",q:"What is a 'stove-pipe jam'?",options:["A double feed of two cartridges at once","A spent case caught upright, partially ejected and trapped in the ejection port, preventing the slide from closing fully","A cracked barrel resembling a chimney","A magazine that will not insert into the pistol"],correct:1,explain:"A stove-pipe occurs when a spent case is only partially ejected and gets trapped upright in the ejection port, jamming the slide open."},
+{tag:"MALFUNCTION",q:"What does it mean when a pistol 'fails to go into battery'?",options:["The magazine is empty","The slide does not fully close/lock into its normal firing position, often due to an obstruction or dirty chamber","The safety catch is engaged","The trigger has been pulled but not released"],correct:1,explain:"'Failing to go into battery' means the slide does not return fully forward and lock, so the firearm is not in the proper position to fire safely."},
+{tag:"MAINTENANCE",q:"Which of the following is a valid reason a firearm should be cleaned?",options:["After exposure to rain, dirt, or corrosive residue; after extended storage; and after use at the range","Only once a year regardless of use","Never, if it still fires correctly","Only if it is being sold"],correct:0,explain:"Firearms should be cleaned after being exposed to moisture/dirt/corrosive residue, after firing, and periodically during storage, to prevent corrosion and malfunctions."},
+{tag:"MAINTENANCE",q:"Which of these belongs in a good cleaning kit?",options:["Cleaning rod, bore brush/patches, solvent, and lubricating oil","A screwdriver set for other appliances","Ammunition of a different calibre","A spare magazine only"],correct:0,explain:"A proper cleaning kit typically includes a cleaning rod, bore brush and patches, bore solvent, and a suitable lubricant/oil."},
+{tag:"MAINTENANCE",q:"What is the purpose of doing a safety inspection on a firearm?",options:["To improve its resale value","To confirm the firearm is mechanically sound, the bore is clear, and it is safe to load and fire","To check the serial number matches the licence only","To decide on a paint colour"],correct:1,explain:"A safety inspection confirms the firearm's mechanical condition is sound and safe to use - checking for obstructions, wear, and correct function before it's loaded or fired."},
+{tag:"MAINTENANCE",q:"In which part of a firearm is it dangerous to have excess oil present when firing?",options:["The exterior grip panels","The bore/chamber, where oil can cause dangerously increased pressure or affect ignition","The sling swivel","The outer stock finish"],correct:1,explain:"Excess oil left in the bore or chamber can cause a dangerous pressure spike when fired, or interfere with reliable ignition - the bore/chamber should be dry before firing."},
+{tag:"MAINTENANCE",q:"Which of these is one of the correct steps in carrying out a safety inspection on a manually operated rifle or carbine?",options:["Point in a safe direction, clear and visually/physically confirm an empty chamber, then check the bore for obstructions before function-checking the action","Fire a test round to check function first","Skip checking the chamber if the firearm looks clean","Only inspect the exterior finish"],correct:0,explain:"A safety inspection begins with pointing in a safe direction and physically/visually confirming the chamber is clear, then checking the bore for obstructions and function-testing the action - never firing a live test round as a check."}
+];
+
+let idx = 0;
+let score = 0;
+let answers = []; // {correct:bool}
+
+function buildRounds(){
+  const c = document.getElementById('rounds');
+  c.innerHTML = '';
+  QUESTIONS.forEach((_,i)=>{
+    const d = document.createElement('div');
+    d.className = 'round';
+    d.id = 'r'+i;
+    c.appendChild(d);
+  });
+}
+
+function startQuiz(){
+  document.getElementById('introArea').classList.add('hide');
+  document.getElementById('quizArea').classList.add('show');
+  buildRounds();
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[idx];
+  document.getElementById('qnum').textContent = 'QUESTION ' + (idx+1) + ' / ' + QUESTIONS.length;
+  document.getElementById('qtag').textContent = q.tag;
+  document.getElementById('qtext').textContent = q.q;
+  const optWrap = document.getElementById('options');
+  optWrap.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.options.forEach((optText, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = '<span class="k">'+letters[i]+'</span><span>'+optText+'</span>';
+    btn.onclick = ()=>selectAnswer(i);
+    optWrap.appendChild(btn);
+  });
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  document.querySelectorAll('.round').forEach(r=>r.classList.remove('current'));
+  const cur = document.getElementById('r'+idx);
+  if(cur) cur.classList.add('current');
+}
+
+function selectAnswer(choiceIdx){
+  const q = QUESTIONS[idx];
+  const opts = document.querySelectorAll('#options .opt');
+  opts.forEach(o=>o.disabled = true);
+
+  const isCorrect = choiceIdx === q.correct;
+  opts[choiceIdx].classList.add(isCorrect ? 'correct' : 'wrong');
+  if(!isCorrect){
+    opts[q.correct].classList.add('correct');
+  }
+
+  const fb = document.getElementById('feedback');
+  fb.classList.add(isCorrect ? 'right' : 'wrong', 'show');
+  document.getElementById('verdict').textContent = isCorrect ? 'On target' : 'Off target';
+  document.getElementById('explain').textContent = q.explain;
+
+  const roundEl = document.getElementById('r'+idx);
+  if(roundEl){
+    roundEl.classList.remove('current');
+    roundEl.classList.add(isCorrect ? 'spent-correct' : 'spent-wrong');
+  }
+
+  answers[idx] = {correct:isCorrect, q:q.q, chosen:q.options[choiceIdx], right:q.options[q.correct]};
+  if(isCorrect) score++;
+
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  document.getElementById('nextBtn').textContent = (idx === QUESTIONS.length-1) ? 'See final scorecard \u2192' : 'Next round \u2192';
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx >= QUESTIONS.length){
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults(){
+  document.getElementById('quizArea').classList.remove('show');
+  document.getElementById('results').classList.add('show');
+  const pct = Math.round((score/QUESTIONS.length)*100);
+  const pass = pct >= 75;
+  document.getElementById('scoreBig').textContent = pct + '%';
+  document.getElementById('scoreBig').className = 'score-big ' + (pass?'pass':'fail');
+  document.getElementById('scoreSub').textContent = score + ' / ' + QUESTIONS.length + ' correct';
+  const vs = document.getElementById('verdictStrip');
+  vs.textContent = pass ? 'PASS \u2014 competent standard reached' : 'RETEST NEEDED \u2014 below 75% pass mark';
+  vs.className = 'verdict-strip ' + (pass?'pass':'fail');
+
+  renderBreakdown(false);
+}
+
+function renderBreakdown(wrongOnly){
+  const bd = document.getElementById('breakdown');
+  bd.innerHTML = '';
+  answers.forEach((a,i)=>{
+    if(wrongOnly && a.correct) return;
+    const row = document.createElement('div');
+    row.className = 'brow';
+    row.innerHTML = '<div class="dot '+(a.correct?'g':'r')+'"></div>' +
+      '<div class="txt"><b>Q'+(i+1)+'.</b> '+a.q+'<br>' +
+      (a.correct ? 'You answered correctly.' : 'You answered: "'+a.chosen+'" &middot; Correct: "'+a.right+'"') +
+      '</div>';
+    bd.appendChild(row);
+  });
+  if(wrongOnly && answers.every(a=>a.correct)){
+    bd.innerHTML = '<div class="brow"><div class="txt">No misses \u2014 clean sheet.</div></div>';
+  }
+}
+
+function reviewWrongOnly(){
+  renderBreakdown(true);
+}
+
+function restartQuiz(){
+  idx = 0; score = 0; answers = [];
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('quizArea').classList.add('show');
+  buildRounds();
+  renderQuestion();
+}
+</script>
+</body>
+</html>
